@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Algorithm Design Simulator (5 Methods)</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Google Fonts: Space Grotesk & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* Neo-Brutalist custom styling */
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      background-color: #fffdf5;
+      background-image: radial-gradient(#000000 1px, transparent 1px);
+      background-size: 22px 22px;
+      color: #000000;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .nb-card {
+      border: 3px solid #000000;
+      box-shadow: 6px 6px 0px #000000;
+      border-radius: 14px;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .nb-card-sm {
+      border: 3px solid #000000;
+      box-shadow: 4px 4px 0px #000000;
+      border-radius: 12px;
+    }
+    .nb-btn {
+      border: 3px solid #000000;
+      box-shadow: 4px 4px 0px #000000;
+      border-radius: 12px;
+      font-weight: 800;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      cursor: pointer;
+    }
+    .nb-btn:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0px #000000;
+    }
+    .nb-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0px #000000;
+    }
+    .nb-input {
+      border: 3px solid #000000;
+      border-radius: 10px;
+      background: #ffffff;
+      box-shadow: 3px 3px 0px #000000;
+    }
+    .nb-input:focus {
+      outline: none;
+      box-shadow: 5px 5px 0px #000000;
+      background: #fef9c3;
+    }
+    .nb-badge {
+      border: 2.5px solid #000000;
+      box-shadow: 2px 2px 0px #000000;
+      border-radius: 9999px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    /* Custom scrollbar for trace boxes */
+    .trace-scroll::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .trace-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-left: 2px solid #000;
+    }
+    .trace-scroll::-webkit-scrollbar-thumb {
+      background: #000;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="min-h-screen p-4 sm:p-6 md:p-8">
+
+  <!-- Main Wrapper -->
+  <div class="max-w-7xl mx-auto space-y-6">
+
+    <!-- Top Header Banner -->
+    <header class="nb-card bg-[#ffe66d] p-5 sm:p-7 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <div class="inline-flex items-center gap-2 nb-badge bg-white px-3 py-1 mb-3">
+          <span>🎓</span>
+          <span>ANALYSIS OF ALGORITHMS • VIVA SIMULATOR</span>
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+          Algorithm Design Simulator <span class="bg-black text-[#ffe66d] px-2 py-0.5 rounded-lg inline-block">(5 Methods)</span>
+        </h1>
+        <p class="mt-2 text-sm sm:text-base font-bold text-neutral-900">
+          Enter <strong>ONE problem</strong> (Coin Change / Target Sum) and watch all <strong>5 techniques</strong> solve it side-by-side!
+          <span class="block text-xs sm:text-sm font-medium mt-1">
+            (Ek hi problem dein aur dekhein ke 5 methods use karke kitne steps aur kya jawab aata hai.)
+          </span>
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <button id="demoBtn" type="button" class="nb-btn bg-[#a8e6cf] px-4 py-3 text-sm sm:text-base flex items-center gap-2">
+          <span>⚡</span> Load Demo Problem
+        </button>
+        <button id="failGreedyBtn" type="button" class="nb-btn bg-[#ffaaa5] px-4 py-3 text-sm sm:text-base flex items-center gap-2" title="Classic viva example where Greedy gives a worse answer than DP!">
+          <span>🔥</span> Greedy Fail Demo
+        </button>
+      </div>
+    </header>
+
+    <!-- Message Banner (Replaces alert()) -->
+    <div id="messageBox" class="hidden nb-card-sm bg-[#ffd6a5] p-4 font-bold text-sm sm:text-base flex items-center justify-between gap-4">
+      <span id="messageText"></span>
+      <button id="closeMessageBtn" class="nb-btn bg-white px-3 py-1 text-xs">OK</button>
+    </div>
+
+    <!-- Input Panel -->
+    <section class="nb-card bg-[#e0f2fe] p-5 sm:p-6">
+      <div class="flex flex-col lg:flex-row lg:items-end gap-4">
+        <div class="flex-1">
+          <label for="problemType" class="block text-sm font-extrabold uppercase mb-1.5">
+            1. Problem Type <span class="font-normal text-neutral-700">(Sawal ki Qism)</span>
+          </label>
+          <select id="problemType" class="nb-input w-full p-3 font-bold text-sm sm:text-base">
+            <option value="coin">Minimum Coin Change (Repeat Allowed)</option>
+            <option value="subset">Target Sum (Subset — Each Number Once)</option>
+          </select>
+        </div>
+
+        <div class="flex-1">
+          <label for="targetInput" class="block text-sm font-extrabold uppercase mb-1.5">
+            2. Target Amount <span class="font-normal text-neutral-700">(Kitna sum chahiye?)</span>
+          </label>
+          <input id="targetInput" type="number" min="1" max="100" value="18" class="nb-input w-full p-3 font-mono-code font-bold text-base" placeholder="e.g. 18" />
+        </div>
+
+        <div class="flex-[1.5]">
+          <label for="valuesInput" class="block text-sm font-extrabold uppercase mb-1.5">
+            3. Coins / Numbers <span class="font-normal text-neutral-700">(Comma se alag likhein)</span>
+          </label>
+          <input id="valuesInput" type="text" value="1, 2, 5, 6, 10" class="nb-input w-full p-3 font-mono-code font-bold text-base" placeholder="e.g. 1, 2, 5, 10" />
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+          <button id="runAllBtn" type="button" class="nb-btn bg-[#b8f2e6] px-6 py-3 text-sm sm:text-base flex items-center gap-2">
+            <span>🚀</span> Solve All 5
+          </button>
+          <button id="show125Btn" type="button" class="nb-btn bg-[#d8b4fe] px-5 py-3 text-sm sm:text-base flex items-center gap-2">
+            <span>📋</span> Show Solutions (Up to 125)
+          </button>
+        </div>
+      </div>
+
+      <!-- Beginner Friendly Helper Bar -->
+      <div class="mt-4 pt-4 border-t-2 border-dashed border-black flex flex-wrap gap-2 text-xs font-bold">
+        <span class="bg-white border-2 border-black rounded-lg px-2.5 py-1">💡 Tip: Small targets (6–25) are fast for Brute Force &amp; Divide/Conquer.</span>
+        <span class="bg-white border-2 border-black rounded-lg px-2.5 py-1">🗣️ Viva Trick: Click "Greedy Fail Demo" (Amount 6, Coins 1,3,4) to impress your teacher!</span>
+      </div>
+    </section>
+
+    <!-- Comparison Summary Table & Visual Bar Chart -->
+    <section id="comparisonSection" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Table -->
+      <div class="lg:col-span-7 nb-card bg-white p-5 overflow-hidden">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="text-xl font-extrabold flex items-center gap-2">
+            <span>📊</span> Side-by-Side Comparison (5 Methods)
+          </h2>
+          <span id="optimalSummaryBadge" class="nb-badge bg-[#bbf7d0] px-3 py-1"></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-black text-white">
+                <th class="p-2.5 border-2 border-black">Method</th>
+                <th class="p-2.5 border-2 border-black">Best Answer</th>
+                <th class="p-2.5 border-2 border-black">Count</th>
+                <th class="p-2.5 border-2 border-black">Steps / Ops</th>
+                <th class="p-2.5 border-2 border-black">Optimal?</th>
+              </tr>
+            </thead>
+            <tbody id="comparisonTableBody" class="font-bold"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Steps Bar Chart -->
+      <div class="lg:col-span-5 nb-card bg-[#fef08a] p-5 flex flex-col justify-between">
+        <div>
+          <h2 class="text-xl font-extrabold mb-1 flex items-center gap-2">
+            <span>📈</span> Steps / Operations Chart
+          </h2>
+          <p class="text-xs font-bold text-neutral-800 mb-4">
+            Kam steps = zyada fast algorithm! (Lower bar is faster.)
+          </p>
+        </div>
+        <div id="barChartContainer" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- 5 Algorithm Result Cards -->
+    <section id="resultsGrid" class="hidden grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6"></section>
+
+    <!-- Up to 125 Solutions Explorer Section -->
+    <section id="solutions125Section" class="hidden nb-card bg-[#f3e8ff] p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-2xl font-extrabold flex items-center gap-2">
+            <span>🧩</span> Enumerated Solutions (Up to 125)
+          </h2>
+          <p id="solutions125Meta" class="text-sm font-bold text-neutral-800 mt-0.5"></p>
+        </div>
+        <button id="copy125Btn" type="button" class="nb-btn bg-white px-4 py-2 text-xs sm:text-sm">
+          📋 Copy All Solutions
+        </button>
+      </div>
+      <div id="solutions125Grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 max-h-[420px] overflow-y-auto trace-scroll pr-1"></div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="text-center py-4 text-xs sm:text-sm font-bold text-neutral-800">
+      Built for BS IT • Analysis of Algorithms Simulator (Brute Force, Divide &amp; Conquer, Greedy, DP, Backtracking)
+    </footer>
+  </div>
+
+  <script>
+    // --- Helper UI Functions (No alert() used!) ---
+    function showMessage(text, bgClass = 'bg-[#ffd6a5]') {
+      const box = document.getElementById('messageBox');
+      const msg = document.getElementById('messageText');
+      box.className = `nb-card-sm ${bgClass} p-4 font-bold text-sm sm:text-base flex items-center justify-between gap-4`;
+      msg.textContent = text;
+      box.classList.remove('hidden');
+    }
+
+    document.getElementById('closeMessageBtn').addEventListener('click', () => {
+      document.getElementById('messageBox').classList.add('hidden');
+    });
+
+    function parseInputs() {
+      const type = document.getElementById('problemType').value;
+      const target = parseInt(document.getElementById('targetInput').value, 10);
+      const rawValues = document.getElementById('valuesInput').value;
+      const values = rawValues
+        .split(/[,\s]+/)
+        .map(v => parseInt(v, 10))
+        .filter(v => !isNaN(v) && v > 0);
+
+      if (isNaN(target) || target < 1) {
+        showMessage('Please enter a valid positive Target Amount (e.g., 6, 11, or 18).');
+        return null;
+      }
+      if (values.length === 0) {
+        showMessage('Please enter at least one positive coin or number (e.g., 1, 2, 5, 10).');
+        return null;
+      }
+      if (values.length > 15) {
+        showMessage('Please keep up to 15 numbers/coins so the browser stays super fast!');
+        return null;
+      }
+
+      // For Coin Change, remove duplicate denominations to keep traces clean
+      const finalValues = type === 'coin'
+        ? Array.from(new Set(values)).sort((a, b) => a - b)
+        : values.slice();
+
+      return { type, target, values: finalValues };
+    }
+
+    // --- Safety cap for pure exponential traces so the browser never freezes ---
+    const MAX_EXP_CALLS = 6000;
+    const MAX_TRACE_LINES = 35;
+
+    function pushTrace(trace, line) {
+      if (trace.length < MAX_TRACE_LINES) {
+        trace.push(line);
+      }
+    }
+
+    // =========================================================================
+    // 1. BRUTE FORCE (Tries all combinations recursively without pruning/memo)
+    // =========================================================================
+    function solveBruteForce(type, target, values) {
+      let steps = 0;
+      let capped = false;
+      const trace = [];
+      let best = null;
+
+      function dfs(idx, rem, picked) {
+        steps++;
+        if (steps > MAX_EXP_CALLS) {
+          capped = true;
+          return;
+        }
+        if (rem === 0) {
+          pushTrace(trace, `✓ Found valid: [${picked.join(', ')}] (count=${picked.length})`);
+          if (!best || picked.length < best.length) {
+            best = picked.slice();
+          }
+          return;
+        }
+        if (rem < 0 || idx >= values.length) return;
+
+        // Branch 1: Include current element
+        picked.push(values[idx]);
+        if (steps <= 12) {
+          pushTrace(trace, `Try +${values[idx]} → rem=${rem - values[idx]}, path=[${picked.join(',')}]`);
+        }
+        dfs(type === 'coin' ? idx : idx + 1, rem - values[idx], picked);
+        picked.pop();
+
+        // Branch 2: Exclude current element
+        dfs(idx + 1, rem, picked);
+      }
+
+      dfs(0, target, []);
+      if (capped) pushTrace(trace, `⚠ Capped at ${MAX_EXP_CALLS} operations for browser speed.`);
+      if (!best) pushTrace(trace, `✗ No valid combination found.`);
+
+      return {
+        key: 'brute',
+        title: '1. Brute Force',
+        roman: 'Har mumkin tareeqa (try every option) bina kisi shortcut ke.',
+        color: 'bg-[#ffccd5]',
+        complexity: type === 'coin' ? 'O(n^T)' : 'O(2^n)',
+        steps,
+        capped,
+        solution: best,
+        trace
+      };
+    }
+
+    // =========================================================================
+    // 2. DIVIDE & CONQUER (Recursive subproblems splitting target / index)
+    // =========================================================================
+    function solveDivideAndConquer(type, target, values) {
+      let steps = 0;
+      let capped = false;
+      const trace = [];
+
+      function coinDC(rem) {
+        steps++;
+        if (steps > MAX_EXP_CALLS) {
+          capped = true;
+          return null;
+        }
+        if (rem === 0) return [];
+        if (rem < 0) return null;
+
+        let bestSub = null;
+        for (const c of values) {
+          if (c <= rem) {
+            if (steps <= 12) {
+              pushTrace(trace, `Divide ${rem} → ${c} + solve(${rem - c})`);
+            }
+            const sub = coinDC(rem - c);
+            if (sub !== null) {
+              const cand = [c, ...sub];
+              if (!bestSub || cand.length < bestSub.length) {
+                bestSub = cand;
+              }
+            }
+            if (capped) break;
+          }
+        }
+        return bestSub;
+      }
+
+      function subsetDC(idx, rem) {
+        steps++;
+        if (steps > MAX_EXP_CALLS) {
+          capped = true;
+          return null;
+        }
+        if (rem === 0) return [];
+        if (rem < 0 || idx === values.length) return null;
+
+        if (steps <= 12) {
+          pushTrace(trace, `Split at idx=${idx} (val=${values[idx]}), rem=${rem}`);
+        }
+        const inc = subsetDC(idx + 1, rem - values[idx]);
+        const exc = subsetDC(idx + 1, rem);
+
+        const candInc = inc !== null ? [values[idx], ...inc] : null;
+        if (candInc && exc) {
+          return candInc.length <= exc.length ? candInc : exc;
+        }
+        return candInc || exc;
+      }
+
+      const best = type === 'coin' ? coinDC(target) : subsetDC(0, target);
+      if (best) {
+        pushTrace(trace, `✓ Combined best subproblem: [${best.join(', ')}]`);
+      } else {
+        pushTrace(trace, `✗ No solution found.`);
+      }
+      if (capped) pushTrace(trace, `⚠ Capped at ${MAX_EXP_CALLS} operations for browser speed.`);
+
+      return {
+        key: 'dnc',
+        title: '2. Divide & Conquer',
+        roman: 'Baray problem ko chotay subproblems mein tod kar combine karna.',
+        color: 'bg-[#cdeac0]',
+        complexity: type === 'coin' ? 'O(n^T)' : 'O(2^n)',
+        steps,
+        capped,
+        solution: best,
+        trace
+      };
+    }
+
+    // =========================================================================
+    // 3. GREEDY METHOD (Always pick the largest value that fits)
+    // =========================================================================
+    function solveGreedy(type, target, values) {
+      let steps = 0;
+      const trace = [];
+      const sorted = values.slice().sort((a, b) => b - a);
+      let rem = target;
+      const picked = [];
+
+      pushTrace(trace, `Sorted descending: [${sorted.join(', ')}]`);
+
+      if (type === 'coin') {
+        for (const c of sorted) {
+          while (rem >= c) {
+            steps++;
+            rem -= c;
+            picked.push(c);
+            pushTrace(trace, `Step ${steps}: Pick largest ${c}, remaining = ${rem}`);
+          }
+          if (rem === 0) break;
+        }
+      } else {
+        for (const v of sorted) {
+          steps++;
+          if (rem >= v) {
+            rem -= v;
+            picked.push(v);
+            pushTrace(trace, `Step ${steps}: Pick ${v}, remaining = ${rem}`);
+          } else {
+            pushTrace(trace, `Step ${steps}: Skip ${v} (too big for ${rem})`);
+          }
+          if (rem === 0) break;
+        }
+      }
+
+      const valid = rem === 0 ? picked : null;
+      if (!valid) {
+        pushTrace(trace, `✗ Greedy stuck with remaining = ${rem} (no exact solution).`);
+      } else {
+        pushTrace(trace, `✓ Greedy finished with: [${valid.join(', ')}]`);
+      }
+
+      return {
+        key: 'greedy',
+        title: '3. Greedy Method',
+        roman: 'Har step par sab se bara coin/number uthao (fast, par kabhi fail hota hai).',
+        color: 'bg-[#ffe5b4]',
+        complexity: 'O(n log n)',
+        steps: Math.max(steps, 1),
+        capped: false,
+        solution: valid,
+        trace
+      };
+    }
+
+    // =========================================================================
+    // 4. DYNAMIC PROGRAMMING (Bottom-Up Table — Guaranteed Optimal!)
+    // =========================================================================
+    function solveDP(type, target, values) {
+      let steps = 0;
+      const trace = [];
+      let best = null;
+
+      if (type === 'coin') {
+        const dp = new Array(target + 1).fill(Infinity);
+        const parent = new Array(target + 1).fill(-1);
+        dp[0] = 0;
+
+        for (let a = 1; a <= target; a++) {
+          for (const c of values) {
+            steps++;
+            if (c <= a && dp[a - c] + 1 < dp[a]) {
+              dp[a] = dp[a - c] + 1;
+              parent[a] = c;
+            }
+          }
+          if (a <= 15 || a === target) {
+            pushTrace(trace, `dp[${a}] = ${dp[a] === Infinity ? '∞' : dp[a]} (last coin: ${parent[a] === -1 ? 'none' : parent[a]})`);
+          }
+        }
+
+        if (dp[target] !== Infinity) {
+          best = [];
+          let cur = target;
+          while (cur > 0) {
+            best.push(parent[cur]);
+            cur -= parent[cur];
+          }
+          pushTrace(trace, `✓ Backtracked DP table: [${best.join(', ')}]`);
+        } else {
+          pushTrace(trace, `✗ Cannot form target ${target}.`);
+        }
+      } else {
+        // 0/1 Subset Sum minimizing count
+        const n = values.length;
+        const dp = Array.from({ length: n + 1 }, () => new Array(target + 1).fill(Infinity));
+        const take = Array.from({ length: n + 1 }, () => new Array(target + 1).fill(false));
+        for (let i = 0; i <= n; i++) dp[i][0] = 0;
+
+        for (let i = 1; i <= n; i++) {
+          const v = values[i - 1];
+          for (let s = 1; s <= target; s++) {
+            steps++;
+            dp[i][s] = dp[i - 1][s];
+            if (v <= s && dp[i - 1][s - v] + 1 < dp[i][s]) {
+              dp[i][s] = dp[i - 1][s - v] + 1;
+              take[i][s] = true;
+            }
+          }
+          pushTrace(trace, `Row ${i} (val=${v}): dp[${target}] = ${dp[i][target] === Infinity ? '∞' : dp[i][target]}`);
+        }
+
+        if (dp[n][target] !== Infinity) {
+          best = [];
+          let cur = target;
+          for (let i = n; i >= 1 && cur > 0; i--) {
+            if (take[i][cur]) {
+              best.push(values[i - 1]);
+              cur -= values[i - 1];
+            }
+          }
+          pushTrace(trace, `✓ Reconstructed optimal subset: [${best.join(', ')}]`);
+        } else {
+          pushTrace(trace, `✗ No subset sums to ${target}.`);
+        }
+      }
+
+      return {
+        key: 'dp',
+        title: '4. Dynamic Programming',
+        roman: 'Chote jawab table (dp[]) mein save karke guaranteed BEST answer nikalta hai.',
+        color: 'bg-[#bae6fd]',
+        complexity: 'O(n × T)',
+        steps,
+        capped: false,
+        solution: best,
+        trace
+      };
+    }
+
+    // =========================================================================
+    // 5. BACKTRACKING (With pruning — never explores useless branches!)
+    // =========================================================================
+    function solveBacktracking(type, target, values) {
+      let steps = 0;
+      let pruned = 0;
+      let capped = false;
+      const trace = [];
+      const sorted = values.slice().sort((a, b) => b - a);
+      let best = null;
+
+      function bt(idx, rem, picked) {
+        steps++;
+        if (steps > MAX_EXP_CALLS) {
+          capped = true;
+          return;
+        }
+        // Pruning: if current path is already >= best solution, backtrack immediately
+        if (best && picked.length >= best.length) {
+          pruned++;
+          return;
+        }
+        if (rem === 0) {
+          best = picked.slice();
+          pushTrace(trace, `✓ New best found: [${best.join(', ')}] (count=${best.length})`);
+          return;
+        }
+        for (let i = idx; i < sorted.length; i++) {
+          const v = sorted[i];
+          if (v > rem) {
+            pruned++;
+            continue;
+          }
+          if (best && picked.length + 1 >= best.length) {
+            pruned++;
+            continue;
+          }
+          picked.push(v);
+          if (steps <= 12) {
+            pushTrace(trace, `Branch +${v} → rem=${rem - v}`);
+          }
+          bt(type === 'coin' ? i : i + 1, rem - v, picked);
+          picked.pop();
+        }
+      }
+
+      bt(0, target, []);
+      pushTrace(trace, `✂ Branches pruned (skipped): ${pruned}`);
+      if (capped) pushTrace(trace, `⚠ Capped at ${MAX_EXP_CALLS} operations.`);
+
+      return {
+        key: 'bt',
+        title: '5. Backtracking',
+        roman: 'Ghalat raasta milte hi peeche hat kar (prune) naya raasta try karta hai.',
+        color: 'bg-[#e9d5ff]',
+        complexity: 'O(2^n) pruned',
+        steps,
+        capped,
+        solution: best,
+        trace
+      };
+    }
+
+    // =========================================================================
+    // ENUMERATE UP TO 125 VALID SOLUTIONS
+    // =========================================================================
+    function enumerateSolutions(type, target, values, limit = 125) {
+      const results = [];
+      const sorted = values.slice().sort((a, b) => b - a);
+      let ops = 0;
+
+      function dfs(idx, rem, picked) {
+        if (results.length >= limit || ops > 50000) return;
+        ops++;
+        if (rem === 0) {
+          results.push(picked.slice());
+          return;
+        }
+        for (let i = idx; i < sorted.length; i++) {
+          const v = sorted[i];
+          if (v <= rem) {
+            picked.push(v);
+            dfs(type === 'coin' ? i : i + 1, rem - v, picked);
+            picked.pop();
+            if (results.length >= limit) return;
+          }
+        }
+      }
+
+      dfs(0, target, []);
+      return { results, cappedOps: ops > 50000 };
+    }
+
+    // =========================================================================
+    // RENDER RESULTS, COMPARISON TABLE, BAR CHART & CARDS
+    // =========================================================================
+    function renderAll() {
+      const parsed = parseInputs();
+      if (!parsed) return;
+      const { type, target, values } = parsed;
+
+      const outputs = [
+        solveBruteForce(type, target, values),
+        solveDivideAndConquer(type, target, values),
+        solveGreedy(type, target, values),
+        solveDP(type, target, values),
+        solveBacktracking(type, target, values)
+      ];
+
+      // Determine true optimal count from DP
+      const dpRes = outputs.find(o => o.key === 'dp');
+      const optimalLen = dpRes.solution ? dpRes.solution.length : null;
+
+      // Show sections
+      document.getElementById('comparisonSection').classList.remove('hidden');
+      document.getElementById('resultsGrid').classList.remove('hidden');
+
+      const optBadge = document.getElementById('optimalSummaryBadge');
+      optBadge.textContent = optimalLen !== null
+        ? `Optimal Count: ${optimalLen} items`
+        : 'No Solution Exists';
+
+      // 1. Render Comparison Table
+      const tbody = document.getElementById('comparisonTableBody');
+      tbody.innerHTML = '';
+      outputs.forEach(o => {
+        const len = o.solution ? o.solution.length : null;
+        const isOpt = optimalLen === null
+          ? len === null
+          : len === optimalLen;
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-[#fef9c3]';
+        tr.innerHTML = `
+          <td class="p-2.5 border-2 border-black">${o.title.replace(/^\d+\.\s*/, '')}</td>
+          <td class="p-2.5 border-2 border-black font-mono-code text-xs">${o.solution ? `[${o.solution.join(', ')}]` : 'None'}</td>
+          <td class="p-2.5 border-2 border-black text-center">${len !== null ? len : '-'}</td>
+          <td class="p-2.5 border-2 border-black font-mono-code text-xs">${o.steps}${o.capped ? '+' : ''}</td>
+          <td class="p-2.5 border-2 border-black text-center">
+            <span class="px-2 py-0.5 rounded-full border-2 border-black text-xs ${isOpt ? 'bg-[#bbf7d0]' : 'bg-[#fecaca]'}">
+              ${isOpt ? '✓ YES' : '✗ NO'}
+            </span>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // 2. Render Steps Bar Chart
+      const chart = document.getElementById('barChartContainer');
+      chart.innerHTML = '';
+      const maxSteps = Math.max(...outputs.map(o => o.steps), 1);
+      const barColors = {
+        brute: 'bg-[#fb7185]',
+        dnc: 'bg-[#4ade80]',
+        greedy: 'bg-[#fb923c]',
+        dp: 'bg-[#38bdf8]',
+        bt: 'bg-[#c084fc]'
+      };
+
+      outputs.forEach(o => {
+        const pct = Math.max(4, Math.round((o.steps / maxSteps) * 100));
+        const row = document.createElement('div');
+        row.innerHTML = `
+          <div class="flex justify-between text-xs font-extrabold mb-1">
+            <span>${o.title}</span>
+            <span class="font-mono-code">${o.steps}${o.capped ? '+' : ''} steps</span>
+          </div>
+          <div class="w-full h-5 bg-white border-2 border-black rounded-md overflow-hidden">
+            <div class="h-full ${barColors[o.key]} border-r-2 border-black transition-all duration-500" style="width:${pct}%"></div>
+          </div>
+        `;
+        chart.appendChild(row);
+      });
+
+      // 3. Render 5 Algorithm Cards
+      const grid = document.getElementById('resultsGrid');
+      grid.innerHTML = '';
+      outputs.forEach(o => {
+        const card = document.createElement('article');
+        card.className = `nb-card ${o.color} p-5 flex flex-col justify-between gap-3`;
+        const traceHtml = o.trace
+          .map(line => `<div class="py-0.5 border-b border-black/10 last:border-0">${line}</div>`)
+          .join('');
+
+        card.innerHTML = `
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <h3 class="text-xl font-extrabold leading-snug">${o.title}</h3>
+              <span class="nb-badge bg-white px-2.5 py-0.5 whitespace-nowrap">${o.complexity}</span>
+            </div>
+            <p class="text-xs font-bold text-neutral-800 mb-3 bg-white/70 border-2 border-black rounded-lg px-2.5 py-1.5">
+              ${o.roman}
+            </p>
+            <div class="grid grid-cols-2 gap-2 mb-3">
+              <div class="bg-white border-2 border-black rounded-lg p-2">
+                <div class="text-[10px] font-extrabold uppercase text-neutral-600">Final Answer</div>
+                <div class="font-mono-code font-bold text-sm truncate" title="${o.solution ? o.solution.join(', ') : 'None'}">
+                  ${o.solution ? `[${o.solution.join(', ')}]` : 'No Solution'}
+                </div>
+              </div>
+              <div class="bg-white border-2 border-black rounded-lg p-2">
+                <div class="text-[10px] font-extrabold uppercase text-neutral-600">Operations</div>
+                <div class="font-mono-code font-bold text-sm">${o.steps}${o.capped ? '+' : ''} steps</div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="text-[11px] font-extrabold uppercase mb-1">Step-by-Step Trace</div>
+            <div class="bg-white border-2 border-black rounded-lg p-2.5 font-mono-code text-[11px] leading-relaxed h-40 overflow-y-auto trace-scroll">
+              ${traceHtml}
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // --- Render Up to 125 Solutions ---
+    let last125Text = '';
+    document.getElementById('show125Btn').addEventListener('click', () => {
+      const parsed = parseInputs();
+      if (!parsed) return;
+      const { type, target, values } = parsed;
+      const { results, cappedOps } = enumerateSolutions(type, target, values, 125);
+
+      const sec = document.getElementById('solutions125Section');
+      const meta = document.getElementById('solutions125Meta');
+      const grid = document.getElementById('solutions125Grid');
+      sec.classList.remove('hidden');
+
+      if (results.length === 0) {
+        meta.textContent = `No valid combinations found that sum to ${target}.`;
+        grid.innerHTML = `<div class="col-span-full bg-white border-2 border-black rounded-lg p-4 font-bold text-center">No solutions found for target ${target}.</div>`;
+        last125Text = '';
+        return;
+      }
+
+      meta.textContent = `Showing ${results.length} valid solution(s) (limit: 125) for target = ${target}${cappedOps ? ' • search stopped early for speed' : ''}.`;
+      grid.innerHTML = results
+        .map((sol, i) => `
+          <div class="bg-white border-2 border-black rounded-lg p-2.5 font-mono-code text-xs shadow-[2px_2px_0px_#000]">
+            <div class="flex justify-between font-extrabold text-[10px] text-neutral-600 mb-1">
+              <span>#${i + 1}</span>
+              <span>${sol.length} items</span>
+            </div>
+            <div class="font-bold text-black break-words">[${sol.join(', ')}]</div>
+          </div>
+        `)
+        .join('');
+
+      last125Text = results.map((sol, i) => `#${i + 1}: [${sol.join(', ')}] (count=${sol.length})`).join('\n');
+      sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    // --- Copy All 125 Solutions (using execCommand for iFrame compatibility) ---
+    document.getElementById('copy125Btn').addEventListener('click', () => {
+      if (!last125Text) {
+        showMessage('No solutions to copy yet!');
+        return;
+      }
+      const ta = document.createElement('textarea');
+      ta.value = last125Text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showMessage('Copied all displayed solutions to clipboard!', 'bg-[#bbf7d0]');
+      } catch (err) {
+        showMessage('Could not copy automatically. Please select and copy manually.');
+      }
+      document.body.removeChild(ta);
+    });
+
+    // --- Button Bindings ---
+    document.getElementById('runAllBtn').addEventListener('click', renderAll);
+
+    document.getElementById('demoBtn').addEventListener('click', () => {
+      document.getElementById('problemType').value = 'coin';
+      document.getElementById('targetInput').value = 18;
+      document.getElementById('valuesInput').value = '1, 2, 5, 6, 10';
+      renderAll();
+      showMessage('Demo problem loaded! Target = 18, Coins = [1, 2, 5, 6, 10].', 'bg-[#a8e6cf]');
+    });
+
+    document.getElementById('failGreedyBtn').addEventListener('click', () => {
+      document.getElementById('problemType').value = 'coin';
+      document.getElementById('targetInput').value = 6;
+      document.getElementById('valuesInput').value = '1, 3, 4';
+      renderAll();
+      showMessage('Classic Viva Example! For Target=6 & Coins=[1,3,4], Greedy picks [4,1,1] (3 coins) while DP finds BEST [3,3] (2 coins)!', 'bg-[#ffaaa5]');
+    });
+
+    // Auto-run once on load so the screen looks great immediately
+    window.addEventListener('load', renderAll);
+  </script>
+</body>
+</html>
